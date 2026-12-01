@@ -372,9 +372,9 @@ impl Panel {
         let Some((msg, err)) = &self.notice else {
             return div();
         };
-        div().w_full().px(px(4.)).child(text(
+        div().w_full().px(px(t().s1)).child(text(
             msg.clone(),
-            10.,
+            t().fs_3xs,
             if *err { t().danger } else { t().sub },
             false,
         ))
@@ -387,26 +387,26 @@ impl Panel {
 
         let back = div()
             .id("back")
-            .h(px(24.))
-            .px(px(10.))
+            .h(px(t().h_btn))
+            .px(px(t().s2b))
             .flex()
             .items_center()
             .justify_center()
-            .rounded(px(8.))
+            .rounded(px(t().r_sm))
             .bg(rgba(t().track))
             .cursor_pointer()
             .on_click(cx.listener(|this, _, _, cx| {
                 this.page = Page::Main;
                 cx.notify();
             }))
-            .child(text("‹ 返回", 12., t().ink, false));
+            .child(text("‹ 返回", t().fs_sm, t().ink, false));
         let head = div()
             .w_full()
             .flex()
             .items_center()
-            .gap(px(4.))
+            .gap(px(t().s1))
             .child(back)
-            .child(text("声音设置", 15., t().ink, true));
+            .child(text("声音设置", t().fs_base, t().ink, true));
 
         // Backend switch: empty codec means "keep current codec" in the service
         // (matches the GTK tray, which sends "" when only the backend changes).
@@ -423,9 +423,9 @@ impl Panel {
         let backend_card = white_card()
             .flex()
             .flex_col()
-            .gap(px(4.))
-            .p(px(12.))
-            .child(text("音频后端", 11., t().ink, true))
+            .gap(px(t().s1))
+            .p(px(t().s3))
+            .child(text("音频后端", t().fs_xs, t().ink, true))
             .child(segmented(
                 "backend",
                 &["兼容", "高质量"],
@@ -437,9 +437,9 @@ impl Panel {
         // Codec chips, two per row. The labels carry a trailing note
         // ("（接近无损）", "（需安装可选栈）") that made every chip truncate, so
         // only the codec name is shown.
-        let mut grid = div().w_full().flex().flex_col().gap(px(4.));
+        let mut grid = div().w_full().flex().flex_col().gap(px(t().s1));
         for chunk in s.codecs.chunks(2) {
-            let mut row = div().w_full().flex().gap(px(4.));
+            let mut row = div().w_full().flex().gap(px(t().s1));
             for (key, label) in chunk {
                 let on = *key == s.codec;
                 let me = me.clone();
@@ -449,13 +449,13 @@ impl Panel {
                     div()
                         .id(format!("codec-{key}"))
                         .flex_1()
-                        .min_w(px(0.))
+                        .min_w(Pixels::ZERO)
                         .overflow_hidden()
-                        .h(px(34.))
+                        .h(px(t().h_chip))
                         .flex()
                         .items_center()
                         .justify_center()
-                        .rounded(px(9.))
+                        .rounded(px(t().r_md))
                         .bg(if on {
                             rgba(with_alpha(t().accent, 0x22))
                         } else {
@@ -470,9 +470,9 @@ impl Panel {
                             me.update(cx, |this, cx| this.begin_switch(true, &k, &l, cx));
                         })
                         .child(
-                            div().min_w(px(0.)).truncate().px(px(8.)).child(text(
+                            div().min_w(Pixels::ZERO).truncate().px(px(t().s2)).child(text(
                                 display.clone(),
-                                11.,
+                                t().fs_xs,
                                 if on { t().accent } else { t().ink },
                                 on,
                             )),
@@ -487,16 +487,16 @@ impl Panel {
         let codec_card = white_card()
             .flex()
             .flex_col()
-            .gap(px(4.))
-            .p(px(12.))
+            .gap(px(t().s1))
+            .p(px(t().s3))
             .child(
                 div()
                     .w_full()
                     .flex()
                     .items_center()
                     .justify_between()
-                    .child(text("蓝牙协议", 11., t().ink, true))
-                    .child(text(codec_label(s), 11., t().muted, false)),
+                    .child(text("蓝牙协议", t().fs_xs, t().ink, true))
+                    .child(text(codec_label(s), t().fs_xs, t().muted, false)),
             )
             .child(grid);
 
@@ -505,12 +505,12 @@ impl Panel {
         let on = self.mic_lock;
         let lock_btn = div()
             .id("mic-lock")
-            .h(px(26.))
-            .px(px(12.))
+            .h(px(t().h_seg))
+            .px(px(t().s3))
             .flex()
             .items_center()
             .justify_center()
-            .rounded(px(7.))
+            .rounded(px(t().r_xs))
             .bg(if on {
                 rgba(with_alpha(t().accent, 0x22))
             } else {
@@ -547,32 +547,37 @@ impl Panel {
             }))
             .child(text(
                 if on { "已锁定" } else { "未锁定" },
-                11.,
+                t().fs_xs,
                 if on { t().accent } else { t().ink },
                 on,
             ));
         let mic_card = white_card()
             .flex()
             .flex_col()
-            .gap(px(6.))
-            .p(px(12.))
+            .gap(px(t().s1c))
+            .p(px(t().s3))
             .child(
                 div()
                     .w_full()
                     .flex()
                     .items_center()
                     .justify_between()
-                    .child(text("锁定麦克风", 11., t().ink, true))
+                    .child(text("锁定麦克风", t().fs_xs, t().ink, true))
                     .child(lock_btn),
             )
-            .child(text("连接耳机时不切换默认输入设备", 11., t().muted, false));
+            .child(text(
+                "连接耳机时不切换默认输入设备",
+                t().fs_xs,
+                t().muted,
+                false,
+            ));
 
         div()
             .size_full()
             .flex()
             .flex_col()
-            .gap(px(8.))
-            .p(px(12.))
+            .gap(px(t().s2))
+            .p(px(t().s3))
             .child(head)
             .child(self.notice_line())
             .child(backend_card)
@@ -581,14 +586,12 @@ impl Panel {
             // Spacer + version: three cards leave ~150px of card below them,
             // which read as a page that failed to finish loading.
             .child(div().flex_1())
-            .child(
-                div().w_full().flex().justify_center().child(text(
-                    format!("v{}", env!("CARGO_PKG_VERSION")),
-                    10.,
-                    t().muted,
-                    false,
-                )),
-            )
+            .child(div().w_full().flex().justify_center().child(text(
+                format!("v{}", env!("CARGO_PKG_VERSION")),
+                t().fs_3xs,
+                t().muted,
+                false,
+            )))
     }
 }
 
@@ -743,7 +746,7 @@ fn hero_image() -> impl IntoElement {
         gpui_kit::ImageFormat::Png,
         png,
     )))
-    .h(px(88.))
+    .h(px(t().h_hero))
 }
 
 fn friendly_error(raw: &str) -> Option<&'static str> {
@@ -758,15 +761,14 @@ fn friendly_error(raw: &str) -> Option<&'static str> {
     .map(|(_, msg)| *msg)
 }
 
+/// One run of text. `size` is a `fs_` token and `color` a colour token, both
+/// read at the call site so the lookup lands on the active palette.
 fn text(content: impl Into<SharedString>, size: f32, color: u32, bold: bool) -> Div {
     div()
         .text_size(px(size))
         .text_color(rgba(color))
-        .font_weight(if bold {
-            FontWeight::BOLD
-        } else {
-            FontWeight::NORMAL
-        })
+        // Weights come from the token scale, the same as size and colour.
+        .font_weight(FontWeight(if bold { t().fw_bold } else { t().fw_normal }))
         .child(content.into())
 }
 
@@ -774,7 +776,7 @@ fn white_card() -> Div {
     let card = div()
         .w_full()
         .bg(rgba(t().card))
-        .rounded(px(12.))
+        .rounded(px(t().r_lg))
         .border_1()
         .border_color(rgba(t().hairline));
     // Dark depth comes from the stacked surface colours; a drop shadow on a
@@ -835,19 +837,19 @@ fn codec_label(s: &State) -> String {
 fn battery_cell(caption: &str, v: Option<(i32, bool)>) -> Div {
     let (value, charging) = battery_pct(v);
     let value_color = if value == "未检测" { t().muted } else { t().ink };
-    let mut value_row = div().flex().items_center().gap(px(2.));
-    value_row = value_row.child(text(value, 16., value_color, true));
+    let mut value_row = div().flex().items_center().gap(px(t().s0));
+    value_row = value_row.child(text(value, t().fs_lg, value_color, true));
     if charging {
-        value_row = value_row.child(text("⚡", 12., t().accent, true));
+        value_row = value_row.child(text("⚡", t().fs_sm, t().accent, true));
     }
     div()
         .flex_1()
         .flex()
         .flex_col()
         .items_center()
-        .gap(px(2.))
+        .gap(px(t().s0))
         .child(value_row)
-        .child(text(caption, 9., t().muted, false))
+        .child(text(caption, t().fs_2xs, t().muted, false))
 }
 
 /// One segmented control row. `selected` indexes the highlighted option;
@@ -862,9 +864,9 @@ fn segmented(
     let mut row = div()
         .w_full()
         .flex()
-        .gap(px(3.))
-        .p(px(3.))
-        .rounded(px(9.))
+        .gap(px(t().s0b))
+        .p(px(t().s0b))
+        .rounded(px(t().r_md))
         .bg(rgba(t().track));
     for (i, opt) in options.iter().enumerate() {
         let on = i == selected;
@@ -879,18 +881,18 @@ fn segmented(
         row = row.child(
             div()
                 .flex_1()
-                .h(px(26.))
+                .h(px(t().h_seg))
                 .flex()
                 .items_center()
                 .justify_center()
-                .rounded(px(8.))
+                .rounded(px(t().r_sm))
                 // A disabled row keeps no raised chip: the selection is stale
                 // state the device will reject anyway.
                 .when(on && !disabled, |d| d.bg(rgba(t().card)).shadow_sm())
                 .when(!on && !disabled, |d| {
                     d.hover(|s| s.bg(rgba(with_alpha(t().ink, 0x08))))
                 })
-                .child(text(*opt, 11., ink, on && !disabled))
+                .child(text(*opt, t().fs_xs, ink, on && !disabled))
                 .id(format!("{prefix}-{i}"))
                 .when(!disabled, |d| {
                     d.cursor_pointer().on_click(move |_, _, cx| pick(i, cx))
@@ -936,12 +938,12 @@ impl Render for Panel {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(4.))
+                    .gap(px(t().s1))
                     .child(
                         div()
                             .id("refresh")
-                            .w(px(24.))
-                            .h(px(24.))
+                            .w(px(t().h_btn))
+                            .h(px(t().h_btn))
                             .flex()
                             .items_center()
                             .justify_center()
@@ -958,13 +960,13 @@ impl Render for Panel {
                                     SvcCmd::Refresh
                                 });
                             })
-                            .child(text("↻", 13., t().sub, false)),
+                            .child(text("↻", t().fs_md, t().sub, false)),
                     )
                     .child(
                         div()
                             .id("close")
-                            .w(px(24.))
-                            .h(px(24.))
+                            .w(px(t().h_btn))
+                            .h(px(t().h_btn))
                             .flex()
                             .items_center()
                             .justify_center()
@@ -976,7 +978,7 @@ impl Render for Panel {
                                 // A tray popover closes; it does not kill the app.
                                 this.hide(window, cx);
                             }))
-                            .child(text("✕", 12., t().sub, false)),
+                            .child(text("✕", t().fs_sm, t().sub, false)),
                     ),
             );
 
@@ -985,18 +987,24 @@ impl Render for Panel {
             .flex()
             .flex_col()
             .items_center()
-            .gap(px(4.))
-            .pt(px(10.))
-            .pb(px(10.))
+            .gap(px(t().s1))
+            .pt(px(t().s2b))
+            .pb(px(t().s2b))
             .child(hero_image())
-            .child(text(name.clone(), 17., t().ink, true))
+            .child(text(name.clone(), t().fs_xl, t().ink, true))
             .child(
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(5.))
-                    .child(div().w(px(6.)).h(px(6.)).rounded_full().bg(rgba(dot)))
-                    .child(text(status.clone(), 11., t().muted, false)),
+                    .gap(px(t().s1b))
+                    .child(
+                        div()
+                            .w(px(t().h_dot))
+                            .h(px(t().h_dot))
+                            .rounded_full()
+                            .bg(rgba(dot)),
+                    )
+                    .child(text(status.clone(), t().fs_xs, t().muted, false)),
             );
 
         // Battery: three cells (left / right / case).
@@ -1004,7 +1012,7 @@ impl Render for Panel {
             .flex()
             .items_center()
             .justify_between()
-            .p(px(12.))
+            .p(px(t().s3))
             .child(battery_cell("左耳", s.battery[0]))
             .child(battery_cell("右耳", s.battery[1]))
             .child(battery_cell("充电盒", s.battery[2]));
@@ -1013,19 +1021,24 @@ impl Render for Panel {
         let volume = white_card()
             .flex()
             .flex_col()
-            .gap(px(4.))
-            .p(px(12.))
+            .gap(px(t().s1))
+            .p(px(t().s3))
             .child(
                 div()
                     .w_full()
                     .flex()
                     .items_center()
                     .justify_between()
-                    .child(text("音量", 11., t().ink, true))
-                    .child(text(format!("{}%", self.volume_pct), 11., t().sub, false)),
+                    .child(text("音量", t().fs_xs, t().ink, true))
+                    .child(text(
+                        format!("{}%", self.volume_pct),
+                        t().fs_xs,
+                        t().sub,
+                        false,
+                    )),
             )
             .child(
-                div().w_full().h(px(16.)).child(
+                div().w_full().h(px(t().h_track)).child(
                     Slider::new(&self.volume)
                         .bg(rgba(t().accent))
                         .text_color(rgba(t().accent)),
@@ -1045,16 +1058,16 @@ impl Render for Panel {
         let noise = white_card()
             .flex()
             .flex_col()
-            .gap(px(4.))
-            .p(px(12.))
+            .gap(px(t().s1))
+            .p(px(t().s3))
             .child(
                 div()
                     .w_full()
                     .flex()
                     .items_center()
                     .justify_between()
-                    .child(text("降噪控制", 11., t().ink, true))
-                    .child(text(mode_summary, 10., t().muted, false)),
+                    .child(text("降噪控制", t().fs_xs, t().ink, true))
+                    .child(text(mode_summary, t().fs_3xs, t().muted, false)),
             )
             .child(segmented(
                 "mode",
@@ -1094,13 +1107,13 @@ impl Render for Panel {
         let status_bar = div()
             .id("status-bar")
             .w_full()
-            .h(px(22.))
-            .px(px(4.))
+            .h(px(t().h_bar))
+            .px(px(t().s1))
             .flex()
             .items_center()
             .justify_between()
-            .gap(px(8.))
-            .rounded(px(6.))
+            .gap(px(t().s2))
+            .rounded(px(t().r_2xs))
             .when(abnormal, |d| d.bg(rgba(with_alpha(t().warning, 0x1f))))
             .hover(|s| s.bg(rgba(with_alpha(t().ink, 0x0a))))
             .cursor_pointer()
@@ -1108,17 +1121,16 @@ impl Render for Panel {
                 this.page = Page::Settings;
                 cx.notify();
             }))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w(px(0.))
-                    .truncate()
-                    .child(text(protocol, 11., bar_fg, false)),
-            )
+            .child(div().flex_1().min_w(Pixels::ZERO).truncate().child(text(
+                protocol,
+                t().fs_xs,
+                bar_fg,
+                false,
+            )))
             // The chevron is the only hint that the whole strip navigates.
             .child(text(
                 format!("{backend_label} \u{203a}"),
-                11.,
+                t().fs_xs,
                 if abnormal { t().warning_text } else { t().sub },
                 false,
             ));
@@ -1128,8 +1140,8 @@ impl Render for Panel {
             .flex()
             .flex_col()
             .justify_between()
-            .gap(px(6.))
-            .p(px(12.))
+            .gap(px(t().s1c))
+            .p(px(t().s3))
             .child(header)
             .child(hero)
             .child(self.notice_line())
@@ -1148,13 +1160,13 @@ impl Render for Panel {
         let card = div()
             .size_full()
             .bg(rgba(t().bg))
-            .rounded(px(18.))
+            .rounded(px(t().r_2xl))
             .overflow_hidden()
             .child(body);
 
         // No fade-in: the popover is an override-redirect window and gets no
         // animation frames until it is composited, which left it invisible.
-        div().size_full().p(px(14.)).child(card)
+        div().size_full().p(px(t().s3b)).child(card)
     }
 }
 
@@ -1183,5 +1195,150 @@ mod tests {
         assert_eq!(protocol_line(&s), "协议：sbc");
         s.codec.clear();
         assert_eq!(protocol_line(&s), "协议：读取中…");
+    }
+
+    /// Pixel literals (`px(12.)`) in Rust source, outside line comments.
+    ///
+    /// Deliberately a character scan, not a token split: in real code the call
+    /// is glued to its setter (`.p(px(12.))`, `point(px(10.), …)`), so a
+    /// whitespace-split finds nothing and the guard passes vacuously.
+    fn pixel_literals(src: &str) -> Vec<String> {
+        src.lines()
+            // A comment may quote a literal to explain why it is not used.
+            .filter(|line| !line.trim_start().starts_with("//"))
+            .flat_map(|line| {
+                let bytes = line.as_bytes();
+                (0..bytes.len())
+                    // Byte comparison: this file is full of CJK text, and
+                    // `line[i..]` would cut inside a multi-byte character.
+                    .filter(|&i| bytes[i..].starts_with(b"px("))
+                    .filter_map(|i| {
+                        // Everything from the digit run after `px(` up to the
+                        // first byte that cannot belong to a float literal.
+                        let rest = &line[i + 3..];
+                        let end = rest
+                            .find(|c: char| c != '.' && c != '-' && !c.is_ascii_digit())
+                            .unwrap_or(rest.len());
+                        let number = &rest[..end];
+                        // A Rust float literal keeps its trailing dot (`12.`).
+                        let is_float = number.ends_with('.')
+                            && number.trim_end_matches('.').parse::<f32>().is_ok();
+                        is_float.then(|| format!("px({number})"))
+                    })
+                    .collect::<Vec<_>>()
+            })
+            .collect()
+    }
+
+    /// Product code takes every size from the token scales, never a `px(12.)`
+    /// literal: a literal cannot respond to a theme or a zoom level, and the
+    /// scales drift out of use one "just this once" at a time. The test module
+    /// itself is exempt (it is not product code).
+    #[test]
+    fn product_code_has_no_pixel_literals() {
+        let product = include_str!("mod.rs")
+            .split("#[cfg(test)]")
+            .next()
+            .unwrap_or("");
+        let literals = pixel_literals(product);
+        assert!(
+            literals.is_empty(),
+            "pixel literals in product code: {literals:?}"
+        );
+    }
+
+    /// The guard is only worth anything if its scanner sees real code. Pin it
+    /// to the shapes that appear in this file, including the glued call that
+    /// made a whitespace-split version pass on 58 literals.
+    #[test]
+    fn pixel_literal_scanner_sees_glued_calls() {
+        let glued =
+            "        .child(div().w_full().p(px(12.)).gap(px(4.)).child(text(x, 11., c, false)))";
+        assert_eq!(pixel_literals(glued), ["px(12.)", "px(4.)"]);
+
+        assert_eq!(pixel_literals("            .h(px(6.))"), ["px(6.)"]);
+        assert_eq!(
+            pixel_literals("point(px(-10000.), px(-10000.))"),
+            ["px(-10000.)", "px(-10000.)"]
+        );
+        assert_eq!(pixel_literals("            .h(px(26.))"), ["px(26.)"]);
+        assert_eq!(pixel_literals("            .h(px(24.))"), ["px(24.)"]);
+        assert!(pixel_literals("            // was px(12.), now a token").is_empty());
+        // Not sizes: a bare number, or a call with no numeric argument.
+        assert!(pixel_literals("let x = 12.;").is_empty());
+        assert!(pixel_literals("px(rem_size())").is_empty());
+    }
+
+    /// Named weights (`FontWeight::BOLD` is 700) written in product code.
+    ///
+    /// The `fw_` tokens only mean something if every weight is read from
+    /// them; a named constant slips past the pixel guard and silently moves
+    /// the panel off its own type scale.
+    ///
+    /// A substring scan, not a token split: the constant is glued to its
+    /// setter (`.font_weight(FontWeight::BOLD)`), so splitting on whitespace
+    /// yields the whole call as one "word" and finds nothing.
+    const NAMED_WEIGHTS: [&str; 9] = [
+        "FontWeight::THIN",
+        "FontWeight::EXTRALIGHT",
+        "FontWeight::LIGHT",
+        "FontWeight::NORMAL",
+        "FontWeight::MEDIUM",
+        "FontWeight::SEMIBOLD",
+        "FontWeight::BOLD",
+        "FontWeight::EXTRABOLD",
+        "FontWeight::BLACK",
+    ];
+
+    fn named_weights(src: &str) -> Vec<&'static str> {
+        src.lines()
+            .filter(|line| !line.trim_start().starts_with("//"))
+            .flat_map(|line| {
+                NAMED_WEIGHTS
+                    .iter()
+                    .copied()
+                    // Whole path only: `FontWeight::BOLDISH` must not match.
+                    .filter(move |name| {
+                        line.match_indices(name).any(|(at, _)| {
+                            let after = line[at + name.len()..].chars().next();
+                            after.is_none_or(|c| !c.is_ascii_alphanumeric() && c != '_')
+                        })
+                    })
+            })
+            .collect()
+    }
+
+    #[test]
+    fn product_code_has_no_named_font_weights() {
+        let product = include_str!("mod.rs")
+            .split("#[cfg(test)]")
+            .next()
+            .unwrap_or("");
+        let weights = named_weights(product);
+        assert!(
+            weights.is_empty(),
+            "named font weights in product code: {weights:?}"
+        );
+    }
+
+    #[test]
+    fn named_weight_scanner_sees_the_real_shapes() {
+        // Both arms of the `if` the old `text()` helper used.
+        assert_eq!(
+            named_weights(
+                "            FontWeight::BOLD\n        } else {\n            FontWeight::NORMAL"
+            ),
+            ["FontWeight::BOLD", "FontWeight::NORMAL"]
+        );
+        assert_eq!(
+            named_weights("        .font_weight(FontWeight::BOLD)"),
+            ["FontWeight::BOLD"]
+        );
+        // A comment quoting the constant is not product code.
+        assert!(named_weights("    // was FontWeight::BOLD (700)").is_empty());
+        // The token lookup is the replacement, and must not be flagged.
+        assert!(named_weights("        .font_weight(FontWeight(t().fw_bold))").is_empty());
+        // Mid-word matches are not the constant: `FontWeight::BOLDER` is not a thing.
+        assert!(named_weights("FontWeight::BOLDISH").is_empty());
     }
 }
