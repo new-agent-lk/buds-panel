@@ -28,7 +28,12 @@ pub struct Tokens {
     pub accent_soft: u32,
     pub accent_fg: u32,
     pub success: u32,
+    /// Warning as a graphic: the "not connected" status dot. Only has to clear
+    /// the 3:1 non-text bar, so it can keep the recognisable orange.
     pub warning: u32,
+    /// Warning as text (the abnormal status bar). Darker, because 11px text
+    /// needs 4.5:1 and the graphic orange cannot reach it on a light card.
+    pub warning_text: u32,
     pub danger: u32,
     pub glow: u32,
     // Corner radii: small block / block / card / hero.
@@ -61,16 +66,18 @@ pub static LIGHT: Tokens = Tokens {
     card_raised: 0xffffffff,
     ink: 0x1d1d1fff,
     sub: 0x6e6e73ff,
-    muted: 0x8e8e93ff,
+    muted: 0x707076ff,
     hairline: 0x0000000e,
     track: 0x76768020,
-    accent: 0x007affff,
-    accent_soft: 0x007aff1f,
+    accent: 0x0a63d6ff,
+    accent_soft: 0x0a63d61f,
     accent_fg: 0xffffffff,
-    success: 0x34c759ff,
-    warning: 0xff9f0aff,
-    danger: 0xff3b30ff,
-    glow: 0x007aff1a,
+    success: 0x1f9d45ff,
+    warning: 0xc26a05ff,
+    // 4.56:1 on the warning-tinted status bar over bg, 4.94:1 over a card.
+    warning_text: 0x9c5402ff,
+    danger: 0xcc2b21ff,
+    glow: 0x0a63d61a,
     r_sm: 8.,
     r_md: 12.,
     r_lg: 16.,
@@ -97,7 +104,7 @@ pub static DARK: Tokens = Tokens {
     card_raised: 0x1a2128ff,
     ink: 0xf2f5f8ff,
     sub: 0x9aa4aeff,
-    muted: 0x6b7681ff,
+    muted: 0x8b95a0ff,
     hairline: 0xffffff14,
     track: 0xffffff1a,
     accent: 0x4c8dffff,
@@ -105,6 +112,8 @@ pub static DARK: Tokens = Tokens {
     accent_fg: 0xffffffff,
     success: 0x87e6aaff,
     warning: 0xffb340ff,
+    // 10.78:1 on bg — dark surfaces take the bright orange as text just fine.
+    warning_text: 0xffb340ff,
     danger: 0xff6961ff,
     glow: 0x4c8dff2e,
     r_sm: 8.,
@@ -176,6 +185,7 @@ mod tests {
             ("accent_soft", l.accent_soft, d.accent_soft),
             ("success", l.success, d.success),
             ("warning", l.warning, d.warning),
+            ("warning_text", l.warning_text, d.warning_text),
             ("danger", l.danger, d.danger),
             ("glow", l.glow, d.glow),
         ] {
@@ -206,5 +216,123 @@ mod tests {
         set_dark(true);
         assert_eq!(t().bg, DARK.bg);
         set_dark(false); // leave the global as we found it
+    }
+    /// WCAG 2.x relative luminance of an opaque `0xRRGGBBAA` colour.
+    fn luminance(color: u32) -> f64 {
+        // Drop the alpha byte: the channels are R, G, B.
+        let rgb = color >> 8;
+        let channel = |shift: u32| {
+            let c = ((rgb >> shift) & 0xff) as f64 / 255.0;
+            // sRGB, so the colours are already gamma
+            // encoded; WCAG's own gamma decode turns them back into linear
+            // light, which is what the ratio is defined on.
+            if c <= 0.03928 {
+                c / 12.92
+            } else {
+                ((c + 0.055) / 1.055).powf(2.4)
+            }
+        };
+        0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0)
+    }
+
+    fn contrast(a: u32, b: u32) -> f64 {
+        let (la, lb) = (luminance(a), luminance(b));
+        let (hi, lo) = if la >= lb { (la, lb) } else { (lb, la) };
+        (hi + 0.05) / (lo + 0.05)
+    }
+
+    /// A tinted surface: `base` with `tint` at `alpha/255` coverage, the way a
+    /// translucent fill composits over a card.
+    fn blend(tint: u32, base: u32, alpha: u8) -> u32 {
+        // Bare RGB; the token's own alpha byte is not part of the mix (the
+        // caller passes the coverage separately).
+        let (tint, base) = (tint >> 8, base >> 8);
+        let mix = |shift: u32| {
+            let t = ((tint >> shift) & 0xff) as i64;
+            let b = ((base >> shift) & 0xff) as i64;
+            // Round to nearest: `div_euclid` floors for a positive divisor, so
+            // adding half a unit rounds on both sides of the base. Checked by
+            // exhaustive search against exact rational rounding (every t, b, a).
+            let mixed = ((t - b) * alpha as i64 + 127).div_euclid(255) + b;
+            (mixed as u32) << shift
+        };
+        // Emit the same `0xRRGGBBAA` shape as the tokens, so the result can go
+        // straight into `contrast()`.
+        (mix(16) | mix(8) | mix(0)) << 8 | 0xff
+    }
+
+    /// Pin the two helpers to WCAG's own reference numbers so a later edit to
+    /// them cannot silently re-define "contrast" for the tests below.
+    #[test]
+    fn contrast_helpers_match_reference_values() {
+        // WCAG 2.x: white on black is 21:1; #767676 on white is 4.54:1.
+        assert!((contrast(0xffffffff, 0x000000ff) - 21.0).abs() < 0.01);
+        assert!((contrast(0x767676ff, 0xffffffff) - 4.54).abs() < 0.01);
+        // Red at 0x80/255 coverage over white: red stays full; the others go
+        // 255 * (1 - 128/255) = 127 exactly. (0x80 is slightly over half, so
+        // the result is 7f, not the 80 a "50% = midpoint" guess would give.)
+        let half = blend(0xff0000ff, 0xffffffff, 0x80);
+        assert_eq!(half, 0xff7f7fff);
+        // And exactly half coverage does land on the midpoint.
+        assert_eq!(blend(0x000000ff, 0xffffffff, 0x7f) & 0xff00, 0x8000);
+    }
+
+    /// Text must stay readable in both themes on every surface it is painted
+    /// on: 4.5:1 for body text (WCAG 2.x AA), 3:1 for the status dot, which is
+    /// a non-text graphic.
+    #[test]
+    fn text_tokens_meet_contrast_in_both_themes() {
+        for (name, t) in [("light", &LIGHT), ("dark", &DARK)] {
+            // Captions and the settings-page link are `sub`; every other
+            // label is `ink`.
+            for fg in [t.ink, t.sub] {
+                for bg in [t.bg, t.card, t.card_raised] {
+                    assert!(
+                        contrast(fg, bg) >= 4.5,
+                        "{name} ink/sub {fg:06x} on {bg:06x} = {:.2}",
+                        contrast(fg, bg)
+                    );
+                }
+            }
+            // `muted` carries captions ("左耳/右耳") at 9-11px: still text, so
+            // still 4.5:1.
+            assert!(
+                contrast(t.muted, t.card) >= 4.5 && contrast(t.muted, t.bg) >= 4.5,
+                "{name} muted {:#08x} on card = {:.2}, on bg = {:.2}",
+                t.muted,
+                contrast(t.muted, t.card),
+                contrast(t.muted, t.bg)
+            );
+            // The selected codec chip is `accent` text on a 0x22-alpha tint of
+            // itself over the card.
+            let chip = blend(t.accent, t.card, 0x22);
+            assert!(
+                contrast(t.accent, chip) >= 4.5,
+                "{name} accent on chip {chip:06x} = {:.2}",
+                contrast(t.accent, chip)
+            );
+            // The status bar turns warning-tinted when something is wrong; its
+            // text is `warning_text` (see `render`): the graphic orange is too
+            // light to read, so text gets its own, darker shade.
+            let bar = blend(t.warning, t.bg, 0x1f);
+            let bar_card = blend(t.warning, t.card, 0x1f);
+            for bg in [t.bg, t.card, bar, bar_card] {
+                assert!(
+                    contrast(t.warning_text, bg) >= 4.5,
+                    "{name} warning_text on {bg:06x} = {:.2}",
+                    contrast(t.warning_text, bg)
+                );
+            }
+        }
+    }
+
+    /// The 6px connection dot is a non-text graphic: WCAG wants 3:1 against
+    /// its neighbours.
+    #[test]
+    fn status_dot_meets_non_text_contrast() {
+        for (name, t) in [("light", &LIGHT), ("dark", &DARK)] {
+            assert!(contrast(t.success, t.card) >= 3.0, "{name} success dot");
+            assert!(contrast(t.warning, t.card) >= 3.0, "{name} warning dot");
+        }
     }
 }

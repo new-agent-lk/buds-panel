@@ -1084,7 +1084,13 @@ impl Render for Panel {
             "兼容"
         };
         let abnormal = self.offline || !s.connected || self.pending.is_some();
-        let bar_fg = if abnormal { t().warning } else { t().muted };
+        // Text in the abnormal bar uses `warning_text`, not the graphic
+        // orange: at 11px the orange is 1.9:1 on a light card.
+        let bar_fg = if abnormal {
+            t().warning_text
+        } else {
+            t().muted
+        };
         let status_bar = div()
             .id("status-bar")
             .w_full()
@@ -1113,7 +1119,7 @@ impl Render for Panel {
             .child(text(
                 format!("{backend_label} \u{203a}"),
                 11.,
-                if abnormal { t().warning } else { t().sub },
+                if abnormal { t().warning_text } else { t().sub },
                 false,
             ));
 
